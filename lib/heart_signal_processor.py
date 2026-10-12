@@ -1,8 +1,11 @@
+from __future__ import annotations
+from typing import List
+
 import numpy as np
 import pandas as pd
 
 
-def clean_rr_intervals(rr_intervals: list[float], high_rr: int = 2000, low_rr: int = 300, interpolation_method_for_outliers: str = "linear", interpolation_method_for_ectopics_beats: str = "linear", ectopic_beats_removal_method: str = "kamath", verbose: bool = True):
+def clean_rr_intervals(rr_intervals: List[float], high_rr: int = 2000, low_rr: int = 300, interpolation_method_for_outliers: str = "linear", interpolation_method_for_ectopics_beats: str = "linear", ectopic_beats_removal_method: str = "kamath", verbose: bool = True):
     """Clean RR intervals by removing outliers and ectopic beats.
 
     This function serves as a pipeline to clean RR interval data. It first removes outliers based on physiological limits,
@@ -29,7 +32,7 @@ def clean_rr_intervals(rr_intervals: list[float], high_rr: int = 2000, low_rr: i
     return nn_interval
 
 
-def outliers_removal(rr_intervals: list[float], high_rr: int = 2000, low_rr: int = 300, interpolation_method_for_outliers: str = "linear", verbose: bool = True):
+def outliers_removal(rr_intervals: List[float], high_rr: int = 2000, low_rr: int = 300, interpolation_method_for_outliers: str = "linear", verbose: bool = True):
     """Remove outliers from a list of RR intervals.
 
     This function identifies and removes outliers from a list of RR intervals based on upper and lower bounds.
@@ -62,7 +65,7 @@ def outliers_removal(rr_intervals: list[float], high_rr: int = 2000, low_rr: int
     return interpoleted_list
 
 
-def ectopic_beats_removal(rr_interval: list[float], method: str = "kamath", interpolation_method_for_ectopics_beats: str = "linear", verbose: bool = True):
+def ectopic_beats_removal(rr_interval: List[float], method: str = "kamath", interpolation_method_for_ectopics_beats: str = "linear", verbose: bool = True):
     """Remove ectopic beats from a list of RR intervals.
 
     This function identifies and removes ectopic beats from a list of RR intervals using a specified rule.
@@ -124,7 +127,7 @@ def _kamath_rule(prev_rr: float, curr_rr: float):
     return True
 
 
-def interpolate(cleaned_signal: list[float], method: str = "linear"):
+def interpolate(cleaned_signal: List[float], method: str = "linear"):
     """Interpolate NaN values in a list.
 
     This function uses pandas to interpolate missing values (represented as NaN) in a list of numbers.
