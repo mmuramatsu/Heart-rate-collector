@@ -110,104 +110,56 @@ class Data_collector(QThread):
 
     def parse_rr(self, _sender, data):
         '''
-        Parse the data receive from the device into numeric values and stores it in
-        a Data object.
-
-        Parameters:
-            data (bytearray): Heart rate measurement received from the device
-                Byte 0 - Flags:
-                    Bit 0 - Heart rate value format: 0 -> UINT8 bpm, 1 -> UINT16 bpm
-                    Bit 1..2 - Sensor contact status
-                    Bit 3 - Energy expended status
-                    Bit 4 - RR-interval: 0 -> No values are preent, 1 -> One or more
-                    values are present
-                    Bit 5, 6 and 7 - Unused
-                Byte 1 - UINT8 BPM
-                Byte 2..5 - UINT16 RR intervals
+        Store heart rate (bpm) and RR intervals (milliseconds) from a BLE
+        Heart Rate Measurement notification. Ignore packets without complete
+        RR data.
         '''
+        if not data or not (data[0] & 0x10):
+            return
 
-        # If the 4th bit of the bytearray is 1 then RR reads were sent
-        if data[0] & 0b00010000 == 0b00010000:
+        flags = data[0]
+        hr_end = 3 if flags & 0x01 else 2
+        rr_start = hr_end + (2 if flags & 0x08 else 0)
+        rr_size = len(data) - rr_start
+        if rr_size < 2 or rr_size % 2:
+            return
 
-            # Extract all RR intervals present in the BLE notification packet.
-            # Each BLE Heart Rate Measurement packet may contain multiple UINT16
-            # RR intervals (starting at byte 2), since more than one beat can
-            # occur within the ~1 s notification window.
-            # We compute the mean to preserve the 1:1 pipeline structure.
-            offset = 2
-            rr_intervals_in_packet = []
-            while offset + 2 <= len(data):
-                rr_raw = int.from_bytes(data[offset:offset + 2], byteorder='little', signed=False)
-                rr_intervals_in_packet.append(rr_raw)
-                offset += 2
+        hr = int.from_bytes(data[1:hr_end], byteorder='little')
+        # BLE encodes each UINT16 RR interval in units of 1/1024 second.
+        rr_intervals_ms = [
+            int.from_bytes(data[i:i + 2], byteorder='little') * (1000.0 / 1024)
+            for i in range(rr_start, len(data), 2)
+        ]
 
-            # Discard malformed packets that set the RR flag but contain no
-            # valid RR data — their content is unreliable and a NaN value
-            # would break downstream HRV metric calculations.
-            if not rr_intervals_in_packet:
-                return
+        received_at = ts.time()
+        if not self.data_rr.time:
+            self.data_rr.t0 = received_at
+        base_t = received_at - self.data_rr.t0
+        if self.save_current_time:
+            base_cur_t = datetime.datetime.fromtimestamp(received_at)
 
-            # data[1] is the HR read
-            hr = data[1]
+        average_rr = self.setting_values.get('average_rr', False)
+        points = [np.mean(rr_intervals_ms)] if average_rr else rr_intervals_ms
+        count = len(rr_intervals_ms)
+        for i, rr in enumerate(points):
+            # In all-points mode, anchor the newest beat at receipt and
+            # estimate earlier beat times using the intervals that follow them.
+            seconds_back = 0.0 if average_rr else sum(rr_intervals_ms[i + 1:]) / 1000.0
+            t = base_t - seconds_back
+            self.data_rr.time.append(t)
+            self.data_rr.hr_values.append(hr)
+            self.data_rr.rr_values.append(rr)
 
-            # Initialize t0 on the very first packet
-            if self.data_rr.time == []:
-                self.data_rr.t0 = ts.time()
-
-            base_t = ts.time() - self.data_rr.t0
-
+            ct_str = ''
             if self.save_current_time:
-                base_cur_t = datetime.datetime.now()
+                cur_t = (base_cur_t - datetime.timedelta(seconds=seconds_back)).time()
+                self.data_rr.current_time.append(cur_t)
+                ct_str = f'   Current_time: {cur_t}'
 
-            if self.setting_values.get('average_rr', False):
-                # "Mean" mode: average all RR intervals into a single data point.
-                t = base_t
+            self._process_rr_data_point(t, hr)
 
-                self.data_rr.time.append(t)
-                self.data_rr.hr_values.append(hr)
-
-                rr = np.mean(rr_intervals_in_packet)
-                self.data_rr.rr_values.append(rr)
-
-                if self.save_current_time:
-                    cur_t = base_cur_t.time()
-                    self.data_rr.current_time.append(cur_t)
-
-                self._process_rr_data_point(t, hr)
-
-            else:
-                # "All points" mode (default): each RR interval becomes its own
-                # data point. The last beat in the packet is the most recent one,
-                # so its timestamp is base_t. Earlier beats are estimated by
-                # subtracting the sum of subsequent RR intervals from base_t.
-                for i, rr in enumerate(rr_intervals_in_packet):
-                    remaining_rr_sum = sum(rr_intervals_in_packet[i + 1:]) / 1000.0
-                    t = base_t - remaining_rr_sum
-
-                    self.data_rr.time.append(t)
-                    self.data_rr.hr_values.append(hr)
-                    self.data_rr.rr_values.append(rr)
-
-                    if self.save_current_time:
-                        cur_t = (base_cur_t - datetime.timedelta(seconds=remaining_rr_sum)).time()
-                        self.data_rr.current_time.append(cur_t)
-
-                    self._process_rr_data_point(t, hr)
-
-            # Console log
-            if self.setting_values.get('average_rr', False):
-                rr_mean = np.mean(rr_intervals_in_packet)
-                ct_str = f'   Current_time: {base_cur_t.time()}' if self.save_current_time else ''
-                print(f'Time: {base_t} s,{ct_str}   Heart rate: {hr} bpm,       RR-interval (mean of {len(rr_intervals_in_packet)}): {rr_mean:.1f} ms')
-            else:
-                for i, rr_val in enumerate(rr_intervals_in_packet):
-                    remaining_rr_sum = sum(rr_intervals_in_packet[i + 1:]) / 1000.0
-                    t_log = base_t - remaining_rr_sum
-                    ct_str = ''
-                    if self.save_current_time:
-                        ct = (base_cur_t - datetime.timedelta(seconds=remaining_rr_sum)).time()
-                        ct_str = f'   Current_time: {ct}'
-                    print(f'Time: {t_log} s,{ct_str}   Heart rate: {hr} bpm,       RR-interval [{i+1}/{len(rr_intervals_in_packet)}]: {rr_val} ms')
+            label = f'(mean of {count})' if average_rr else f'[{i + 1}/{count}]'
+            print(f'Time: {t} s,{ct_str}   Heart rate: {hr} bpm,       RR-interval {label}: {rr:.1f} ms')
 
 
     def _process_rr_data_point(self, t, hr):
