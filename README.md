@@ -29,7 +29,7 @@ This repository contains the source code of a heart rate and ECG collector from 
 *   Python 3.10 or later.
 *   [uv](https://docs.astral.sh/uv/getting-started/installation/) for managing the project environment and dependencies. uv can also install Python if needed.
 
-Runtime dependencies are declared in `pyproject.toml` and resolved in `uv.lock`. The development dependencies include `pytest`.
+Runtime and development dependencies are declared in `pyproject.toml` and resolved in `uv.lock`. The development dependencies include `pytest` and `ruff`.
 
 ## Installation
 
@@ -96,12 +96,11 @@ The application generates the following output files in the root directory:
 
 Contributions are welcome! If you have any ideas, suggestions, or bug reports, please open an issue or submit a pull request.
 
-CI runs the tests and Ruff's Pyflakes and unused-argument checks. To run the same checks locally after installing the requirements:
+CI runs the tests and Ruff's Pyflakes and unused-argument checks. To run the same checks locally after `uv sync --locked`:
 
 ```bash
-python -m pip install ruff==0.11.13
-ruff check .
-python -m pytest
+uv run --locked ruff check .
+uv run --locked pytest
 ```
 
 Ruff configuration is in `ruff.toml`; prefix intentionally unused callback arguments with `_`.
