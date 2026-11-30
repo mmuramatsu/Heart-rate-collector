@@ -1,8 +1,0 @@
-pandas
-numpy
-bleak
-matplotlib
-PyQt5
-pynput
-scikit-learn
-pytest

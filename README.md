@@ -26,23 +26,17 @@ This repository contains the source code of a heart rate and ECG collector from 
 
 ### Software
 
-The application is developed in Python. The following packages are required:
+*   Python 3.10 or later.
+*   [uv](https://docs.astral.sh/uv/getting-started/installation/) for managing the project environment and dependencies. uv can also install Python if needed.
 
-*   `pandas`
-*   `numpy`
-*   `bleak`
-*   `matplotlib`
-*   `PyQt5`
-*   `pynput`
-*   `scikit-learn`
-*   `pytest`
+Runtime and development dependencies are declared in `pyproject.toml` and resolved in `uv.lock`. The development dependencies include `pytest` and `ruff`.
 
 ## Installation
 
 1.  Clone this repository to your local machine:
 
     ```bash
-    git clone https://github.com/mmuramatsu/Heart-rate-collector.git
+    git clone https://github.com/zew1me/Heart-rate-collector.git
     ```
 
 2.  Navigate to the project directory:
@@ -51,18 +45,20 @@ The application is developed in Python. The following packages are required:
     cd Heart-rate-collector
     ```
 
-3.  Install the required dependencies using pip:
+3.  Install the locked dependencies into a project-local virtual environment:
 
     ```bash
-    pip install -r requirements.txt
+    uv sync --locked
     ```
+
+    To run the tests, use `uv run --locked pytest`.
 
 ## Usage
 
 1.  Run the application:
 
     ```bash
-    python app.py
+    uv run --locked python app.py
     ```
 
 2.  The main window will appear. Click the "Scan" button to search for Polar devices.
@@ -89,7 +85,7 @@ The application is developed in Python. The following packages are required:
 
 The application generates the following output files in the root directory:
 
-*   **`<output_filename>-rr-<timestamp>.csv`:** Contains the collected Heart Rate and RR-interval data.
+*   **`<output_filename>-rr-<timestamp>.csv`:** Contains heart rate (bpm) and RR intervals (milliseconds). RR intervals are converted from Bluetooth's 1/1024-second units before averaging, sdNN calculation, or export.
 *   **`<output_filename>-ecg-<timestamp>.csv`:** Contains the collected ECG data (if the "Collect ECG" option was enabled).
 *   **`<output_filename>-tapping-<timestamp>.csv`:** Contains the timestamps of the key presses during the tapping experiment (if enabled).
 *   **`<output_filename>-graph-<timestamp>.svg`:** Contains a saved image of the plot at the end of the collection (if "Display graph" was enabled).
@@ -99,6 +95,15 @@ The application generates the following output files in the root directory:
 ## Contributing
 
 Contributions are welcome! If you have any ideas, suggestions, or bug reports, please open an issue or submit a pull request.
+
+CI runs the tests and Ruff's Pyflakes and unused-argument checks. To run the same checks locally after `uv sync --locked`:
+
+```bash
+uv run --locked ruff check .
+uv run --locked pytest
+```
+
+Ruff configuration is in `ruff.toml`; prefix intentionally unused callback arguments with `_`.
 
 ## License
 

@@ -1,0 +1,6 @@
+[lint]
+# Pyflakes catches unused imports and variables; ARG catches unused arguments.
+# RUF059 catches unused unpacked variables; RUF100 catches stale noqa directives.
+preview = true
+explicit-preview-rules = true
+select = ["F", "ARG", "RUF059", "RUF100"]

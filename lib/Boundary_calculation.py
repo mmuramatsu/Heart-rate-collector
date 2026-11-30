@@ -1,4 +1,3 @@
-import numpy as np
 from sklearn.metrics import mutual_info_score
 import pandas as pd
 from PyQt5.QtCore import QThread, pyqtSignal
