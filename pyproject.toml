@@ -1,0 +1,23 @@
+[project]
+name = "heart-rate-collector"
+version = "0.1.0"
+description = "Collect heart rate and ECG data from a Polar H10 sensor"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "bleak",
+    "matplotlib",
+    "numpy",
+    "pandas",
+    "pynput",
+    "pyqt5",
+    "scikit-learn",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+# Newer Qt5 wheels do not include Windows distributions.
+constraint-dependencies = ["pyqt5-qt5==5.15.2; sys_platform == 'win32'"]

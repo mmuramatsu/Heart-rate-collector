@@ -26,23 +26,17 @@ This repository contains the source code of a heart rate and ECG collector from 
 
 ### Software
 
-The application is developed in Python. The following packages are required:
+*   Python 3.10 or later.
+*   [uv](https://docs.astral.sh/uv/getting-started/installation/) for managing the project environment and dependencies. uv can also install Python if needed.
 
-*   `pandas`
-*   `numpy`
-*   `bleak`
-*   `matplotlib`
-*   `PyQt5`
-*   `pynput`
-*   `scikit-learn`
-*   `pytest`
+Runtime dependencies are declared in `pyproject.toml` and resolved in `uv.lock`. The development dependencies include `pytest`.
 
 ## Installation
 
 1.  Clone this repository to your local machine:
 
     ```bash
-    git clone https://github.com/mmuramatsu/Heart-rate-collector.git
+    git clone https://github.com/zew1me/Heart-rate-collector.git
     ```
 
 2.  Navigate to the project directory:
@@ -51,18 +45,20 @@ The application is developed in Python. The following packages are required:
     cd Heart-rate-collector
     ```
 
-3.  Install the required dependencies using pip:
+3.  Install the locked dependencies into a project-local virtual environment:
 
     ```bash
-    pip install -r requirements.txt
+    uv sync --locked
     ```
+
+    To run the tests, use `uv run --locked pytest`.
 
 ## Usage
 
 1.  Run the application:
 
     ```bash
-    python app.py
+    uv run --locked python app.py
     ```
 
 2.  The main window will appear. Click the "Scan" button to search for Polar devices.
