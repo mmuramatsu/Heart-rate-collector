@@ -3,13 +3,11 @@ import datetime
 import time as ts
 
 from bleak import BleakClient
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from PyQt5.QtCore import QThread, pyqtSignal
 
 
-from lib.Data import Data
 from lib.Data_ecg import Data_ecg
 from lib.Data_rr import Data_rr
 from lib.heart_signal_processor import clean_rr_intervals
@@ -110,7 +108,7 @@ class Data_collector(QThread):
         self.interrupt_flag = True
 
 
-    def parse_rr(self, sender, data):
+    def parse_rr(self, _sender, data):
         '''
         Parse the data receive from the device into numeric values and stores it in
         a Data object.
@@ -175,7 +173,7 @@ class Data_collector(QThread):
                     cur_t = base_cur_t.time()
                     self.data_rr.current_time.append(cur_t)
 
-                self._process_rr_data_point(t, hr, rr)
+                self._process_rr_data_point(t, hr)
 
             else:
                 # "All points" mode (default): each RR interval becomes its own
@@ -194,7 +192,7 @@ class Data_collector(QThread):
                         cur_t = (base_cur_t - datetime.timedelta(seconds=remaining_rr_sum)).time()
                         self.data_rr.current_time.append(cur_t)
 
-                    self._process_rr_data_point(t, hr, rr)
+                    self._process_rr_data_point(t, hr)
 
             # Console log
             if self.setting_values.get('average_rr', False):
@@ -212,7 +210,7 @@ class Data_collector(QThread):
                     print(f'Time: {t_log} s,{ct_str}   Heart rate: {hr} bpm,       RR-interval [{i+1}/{len(rr_intervals_in_packet)}]: {rr_val} ms')
 
 
-    def _process_rr_data_point(self, t, hr, rr):
+    def _process_rr_data_point(self, t, hr):
         '''
         Process a single RR data point: compute sdNN, advance the state machine,
         and emit the plot signal. Shared by both mean and expand modes.
@@ -220,7 +218,6 @@ class Data_collector(QThread):
         Parameters:
             t (float): elapsed time in seconds since t0
             hr (int): heart rate in BPM
-            rr (float): RR interval value
         '''
 
         # Calculate the sdNN if necessary
@@ -257,7 +254,7 @@ class Data_collector(QThread):
                 self.plot_signal.emit(t if not self.save_current_time else len(self.data_rr.time)-1, std, self.data_rr.state[-1])
 
 
-    def parse_ecg(self, sender, data):
+    def parse_ecg(self, _sender, data):
         '''
         Parse the data receive from the device into numeric values and stores it in
         a Data object.
@@ -360,7 +357,7 @@ class Data_collector(QThread):
         if client.is_connected:
 
             if self.capture_ecg:
-                att_read = await client.read_gatt_char(PMD_CONTROL)
+                await client.read_gatt_char(PMD_CONTROL)
 
                 await client.write_gatt_char(PMD_CONTROL, ECG_WRITE)
 

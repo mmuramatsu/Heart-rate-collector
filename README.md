@@ -100,6 +100,16 @@ The application generates the following output files in the root directory:
 
 Contributions are welcome! If you have any ideas, suggestions, or bug reports, please open an issue or submit a pull request.
 
+CI runs the tests and Ruff's Pyflakes and unused-argument checks. To run the same checks locally after installing the requirements:
+
+```bash
+python -m pip install ruff==0.11.13
+ruff check .
+python -m pytest
+```
+
+Ruff configuration is in `ruff.toml`; prefix intentionally unused callback arguments with `_`.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

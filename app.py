@@ -412,8 +412,8 @@ class MainWindow(QMainWindow):
 
         # Initial plot
         ax = fig.add_subplot(111)
-        scatter = ax.scatter(tmp1, std)
-        line, = ax.plot(tmp1, [best_boundary for _ in range(len(tmp1))], color='red')
+        ax.scatter(tmp1, std)
+        ax.plot(tmp1, [best_boundary for _ in range(len(tmp1))], color='red')
         
         # Set xlabel and ylabel
         ax.set_xlabel('Window')
