@@ -89,7 +89,7 @@ The application is developed in Python. The following packages are required:
 
 The application generates the following output files in the root directory:
 
-*   **`<output_filename>-rr-<timestamp>.csv`:** Contains the collected Heart Rate and RR-interval data.
+*   **`<output_filename>-rr-<timestamp>.csv`:** Contains heart rate (bpm) and RR intervals (milliseconds). BLE RR intervals are converted from 1/1024-second units before averaging, sdNN calculation, or export.
 *   **`<output_filename>-ecg-<timestamp>.csv`:** Contains the collected ECG data (if the "Collect ECG" option was enabled).
 *   **`<output_filename>-tapping-<timestamp>.csv`:** Contains the timestamps of the key presses during the tapping experiment (if enabled).
 *   **`<output_filename>-graph-<timestamp>.svg`:** Contains a saved image of the plot at the end of the collection (if "Display graph" was enabled).
