@@ -140,7 +140,8 @@ class Data_collector(QThread):
             rr_intervals_in_packet = []
             while offset + 2 <= len(data):
                 rr_raw = int.from_bytes(data[offset:offset + 2], byteorder='little', signed=False)
-                rr_intervals_in_packet.append(rr_raw)
+                # BLE RR intervals are in units of 1/1024 second.
+                rr_intervals_in_packet.append(rr_raw * (1000.0 / 1024))
                 offset += 2
 
             # Discard malformed packets that set the RR flag but contain no
